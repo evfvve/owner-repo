@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ProMieter-Designsystem: Rot auf hellem Grund, Werte als RGB-Tripel für Tailwind */
+:root {
+  --bg: 250 249 249; --card: 255 255 255; --tx: 36 33 36; --mu: 119 113 120; --bd: 234 229 231;
+  --ac: 200 16 46; --ad: 143 16 40; --rl: 255 240 242; --ok: 30 132 73; --wa: 154 100 8;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: 23 20 22; --card: 34 30 32; --tx: 243 238 240; --mu: 168 159 164; --bd: 58 50 54;
+    --ac: 239 64 86; --ad: 200 16 46; --rl: 51 25 30; --ok: 88 214 141; --wa: 240 178 74;
+    color-scheme: dark;
+  }
+}
+html, body, #root { height: 100%; }
+body { @apply bg-bg text-tx font-sans antialiased; font-size: 15px; }
+h1, h2, h3 { text-wrap: balance; }
+.num { font-variant-numeric: tabular-nums; }
+
+@layer components {
+  .card { @apply bg-card border border-bd rounded-2xl shadow-card; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-bd bg-card px-3.5 py-2 text-sm font-medium text-tx transition hover:border-ac/40 hover:text-ac disabled:opacity-50 disabled:pointer-events-none; }
+  .btn-p { @apply btn border-0 bg-gradient-to-br from-ac to-ad text-white hover:text-white hover:brightness-110; }
+  .btn-s { @apply px-2.5 py-1.5 text-xs; }
+  .btn-d { @apply text-ac; }
+  .inp { @apply w-full rounded-xl border border-bd bg-bg px-3 py-2.5 text-[15px] text-tx placeholder:text-mu/70 focus:border-ac focus:outline-none focus:ring-2 focus:ring-ac/20; }
+  .lbl { @apply mb-1 block text-xs font-medium text-mu; }
+  .tbl { @apply w-full border-collapse text-sm; }
+  .tbl th { @apply whitespace-nowrap border-b border-bd px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-mu; }
+  .tbl td { @apply border-b border-bd px-3 py-2.5 align-top; }
+  .tbl tr:last-child td { @apply border-b-0; }
+  .pill { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold; }
+}
+*:focus-visible { outline: 2px solid rgb(var(--ac)); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
