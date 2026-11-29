@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ProMieter Mieterportal</title>
+<link rel="icon" href="logo.png">
+<style>
+:root{--bg:#FAF9F9;--card:#fff;--tx:#242124;--mu:#777178;--ac:#C8102E;--ad:#8F1028;--rl:#FFF0F2;--bd:#EAE5E7;--grn:#1e8449;--amb:#9a6408;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#171416;--card:#221E20;--tx:#F3EEF0;--mu:#A89FA4;--ac:#EF4056;--ad:#C8102E;--rl:#33191E;--bd:#3A3236;--grn:#58d68d;--amb:#f0b24a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top,0) max(16px,env(safe-area-inset-right,0)) env(safe-area-inset-bottom,0) max(16px,env(safe-area-inset-left,0))}
+.wrap{max-width:640px;margin:0 auto;padding-block:20px 40px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+header img{width:44px;height:auto}
+header b{display:block;color:var(--ac);font-size:19px;line-height:1.1}
+header small{color:var(--mu);font-size:12px}
+header .sp{flex:1}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(36,33,36,.07);margin-bottom:14px}
+h1{font-size:22px;margin:0 0 6px;text-wrap:balance}
+h2{font-size:17px;margin:22px 0 10px}
+.m{color:var(--mu);font-size:14px}
+label{display:block;font-size:13px;color:var(--mu);margin:12px 0 4px}
+input,select,textarea{width:100%;font:inherit;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx)}
+textarea{min-height:110px;resize:vertical}
+button{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:10px 14px;cursor:pointer}
+button.p{background:linear-gradient(135deg,var(--ac),var(--ad));color:#fff;border:0;font-weight:600}
+button:disabled{opacity:.6;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.note{background:var(--rl);border-left:4px solid var(--ac);border-radius:10px;padding:10px 12px;font-size:14px}
+.ok{color:var(--grn)}.err{color:var(--ac)}
+.thread{display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:10px 12px;border-radius:14px;border:1px solid var(--bd);background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--rl);border-color:transparent}
+.msg .meta{display:block;font-size:12px;color:var(--mu);margin-bottom:3px;white-space:normal}
+.msg img{display:block;max-width:100%;border-radius:10px;margin-top:8px}
+.tag{font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--ac);margin-right:6px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><img src="logo.png" alt="ProMieter"><div><b>ProMieter</b><small>Mieterportal</small></div><span class="sp"></span><button id="out" hidden>Abmelden</button></header>
+
+  <section id="v-login" hidden>
+    <div class="card">
+      <h1>Anmelden</h1>
+      <p class="m">Gib die E-Mail-Adresse ein, die du deinem Vermieter genannt hast. Du bekommst einen Anmeldelink, ein Passwort brauchst du nicht.</p>
+      <form id="f-login">
+        <label for="em">E-Mail-Adresse</label>
+        <input id="em" type="email" autocomplete="email" required placeholder="name@beispiel.de">
+        <div class="row"><button class="p" id="b-login" type="submit">Anmeldelink senden</button></div>
+      </form>
+      <p id="login-msg" class="m" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section id="v-none" hidden>
+    <div class="card">
+      <h1>Kein Zugang freigeschaltet</h1>
+      <p class="m">Für <b id="none-mail"></b> ist derzeit kein Portalzugang aktiv. Der Zugang wird von deinem Vermieter für laufende Mietverhältnisse freigeschaltet. Neue Freischaltungen gelten spätestens nach einer Stunde.</p>
+    </div>
+  </section>
+
+  <section id="v-app" hidden>
+    <div class="card">
+      <h1 id="hello">Hallo</h1>
+      <p class="m" id="unit"></p>
+      <form id="f-msg">
+        <label for="kat">Worum geht es?</label>
+        <select id="kat">
+          <option>Nachricht</option>
+          <option>Schaden</option>
+          <option>Zählerstand</option>
+        </select>
+        <label for="txt" id="txt-l">Deine Nachricht</label>
+        <textarea id="txt" maxlength="4000" required></textarea>
+        <div id="foto-w" hidden>
+          <label for="foto">Foto (optional, bis 10 MB)</label>
+          <input id="foto" type="file" accept="image/*">
+        </div>
+        <div class="row"><button class="p" id="b-send" type="submit">Senden</button><span id="send-msg" class="m" aria-live="polite"></span></div>
+      </form>
+    </div>
+    <p class="note">Nachrichten werden stündlich an deinen Vermieter übertragen. Bei Notfällen wie Wasserrohrbruch, Gasgeruch oder Stromausfall im ganzen Haus bitte sofort anrufen.</p>
+    <h2>Verlauf</h2>
+    <div class="thread" id="thread"><p class="m">Wird geladen …</p></div>
+    <div class="row"><button id="b-reload">Aktualisieren</button></div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SB_URL='https://xkutaxpocgdldrvkxuus.supabase.co';
+const SB_KEY='sb_publishable_onT34xETKd7Qx9JcEvoqKg_07eKWehj';
+const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'pkce',detectSessionInUrl:true,persistSession:true}});
+const $=id=>document.getElementById(id);
+const show=v=>{['v-login','v-none','v-app'].forEach(x=>$(x).hidden=x!==v);$('out').hidden=v==='v-login'};
+const fmt=d=>new Date(d).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+let me=null,timer=null;
+
+$('kat').addEventListener('change',()=>{const k=$('kat').value;$('foto-w').hidden=k!=='Schaden';$('txt-l').textContent=k==='Schaden'?'Was ist kaputt, und wo genau?':k==='Zählerstand'?'Zähler (Art oder Nummer) und Stand':'Deine Nachricht';});
+
+$('f-login').addEventListener('submit',async e=>{e.preventDefault();const email=$('em').value.trim().toLowerCase();if(!email)return;$('b-login').disabled=true;$('login-msg').textContent='Wird gesendet …';
+  const{error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
+  $('b-login').disabled=false;
+  if(error){$('login-msg').className='err';$('login-msg').textContent=error.status===429?'Zu viele Versuche. Bitte warte ein paar Minuten.':'Der Link konnte nicht gesendet werden. Prüfe die Adresse und versuche es erneut.';}
+  else{$('login-msg').className='ok';$('login-msg').textContent='Link gesendet. Öffne die E-Mail auf diesem Gerät und tippe auf den Link. Schau auch im Spam-Ordner nach.';}
+});
+
+$('out').addEventListener('click',async()=>{await sb.auth.signOut();me=null;clearInterval(timer);show('v-login');});
+$('b-reload').addEventListener('click',()=>load());
+
+$('f-msg').addEventListener('submit',async e=>{e.preventDefault();const body=$('txt').value.trim();if(!body||!me)return;$('b-send').disabled=true;$('send-msg').className='m';$('send-msg').textContent='Wird gesendet …';
+  try{
+    let foto_path=null;const f=$('foto').files[0];
+    if(f&&$('kat').value==='Schaden'){
+      if(f.size>10485760)throw new Error('Das Foto ist größer als 10 MB.');
+      const ext=(f.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5)||'jpg';
+      foto_path=me.email+'/'+crypto.randomUUID()+'.'+ext;
+      const up=await sb.storage.from('fotos').upload(foto_path,f,{contentType:f.type||'image/jpeg'});
+      if(up.error)throw new Error('Das Foto konnte nicht hochgeladen werden.');
+    }
+    const{error}=await sb.from('messages').insert({tenant_email:me.email,sender:'mieter',kategorie:$('kat').value,body,foto_path});
+    if(error)throw new Error('Die Nachricht konnte nicht gesendet werden. Bitte später erneut versuchen.');
+    $('txt').value='';$('foto').value='';$('send-msg').className='ok';$('send-msg').textContent='Gesendet. Dein Vermieter erhält sie mit der nächsten Übertragung.';await load();
+  }catch(err){$('send-msg').className='err';$('send-msg').textContent=err.message;}
+  $('b-send').disabled=false;
+});
+
+async function load(){
+  const{data,error}=await sb.from('messages').select('id,sender,kategorie,body,foto_path,created_at').order('created_at',{ascending:true}).limit(300);
+  const t=$('thread');t.textContent='';
+  if(error){const p=document.createElement('p');p.className='err';p.textContent='Der Verlauf konnte nicht geladen werden.';t.append(p);return;}
+  if(!data.length){const p=document.createElement('p');p.className='m';p.textContent='Noch keine Nachrichten.';t.append(p);return;}
+  const paths=data.filter(m=>m.foto_path).map(m=>m.foto_path),urls={};
+  if(paths.length){const r=await sb.storage.from('fotos').createSignedUrls(paths,3600);(r.data||[]).forEach(x=>{if(x.signedUrl)urls[x.path]=x.signedUrl});}
+  for(const m of data){
+    const d=document.createElement('div');d.className='msg'+(m.sender==='mieter'?' me':'');
+    const meta=document.createElement('span');meta.className='meta';
+    if(m.kategorie!=='Nachricht'){const tg=document.createElement('span');tg.className='tag';tg.textContent=m.kategorie;meta.append(tg);}
+    meta.append((m.sender==='mieter'?'Du':'Vermieter')+' · '+fmt(m.created_at));
+    d.append(meta,document.createTextNode(m.body));
+    if(m.foto_path&&urls[m.foto_path]){const im=document.createElement('img');im.src=urls[m.foto_path];im.alt='Foto zur Schadensmeldung';d.append(im);}
+    t.append(d);
+  }
+}
+
+async function start(session){
+  if(!session){show('v-login');return;}
+  const email=(session.user.email||'').toLowerCase();
+  const{data}=await sb.from('tenants').select('email,name,einheit').maybeSingle();
+  if(!data){$('none-mail').textContent=email;show('v-none');return;}
+  me=data;$('hello').textContent='Hallo'+(data.name?', '+data.name:'');$('unit').textContent=data.einheit||'';
+  show('v-app');await load();clearInterval(timer);timer=setInterval(load,120000);
+}
+sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_IN'||ev==='INITIAL_SESSION'||ev==='SIGNED_OUT')start(session);});
+</script>
+</body>
+</html>
