@@ -10,10 +10,10 @@ import { useApp } from '../lib/store';
 type Item = { to?: string; label: string; icon: any; soon?: string };
 const NAV: [string, Item[]][] = [
   ['Übersicht', [{ to: '/', label: 'Dashboard', icon: Gauge }, { label: 'KI-Assistent', icon: Sparkles, soon: 'Phase 4' }]],
-  ['Immobilien', [{ to: '/objekte', label: 'Objekte', icon: Building2 }, { to: '/mieter', label: 'Mieter und Verträge', icon: Users }, { label: 'Zähler', icon: Zap, soon: 'Phase 2' }]],
-  ['Finanzen', [{ to: '/miet-tracker', label: 'Miet-Tracker', icon: Wallet }, { label: 'Bankumsätze und Mahnwesen', icon: Landmark, soon: 'Phase 2' }, { label: 'Nebenkosten', icon: Receipt, soon: 'Phase 2' }, { label: 'MietRadar', icon: Radar, soon: 'Phase 3' }, { label: 'Investitionsrechner', icon: Calculator, soon: 'Phase 3' }]],
+  ['Immobilien', [{ to: '/objekte', label: 'Objekte', icon: Building2 }, { to: '/mieter', label: 'Mieter und Verträge', icon: Users }, { to: '/zaehler', label: 'Zähler', icon: Zap }]],
+  ['Finanzen', [{ to: '/miet-tracker', label: 'Miet-Tracker', icon: Wallet }, { to: '/bank', label: 'Bankumsätze und Mahnwesen', icon: Landmark }, { to: '/nebenkosten', label: 'Nebenkosten', icon: Receipt }, { label: 'MietRadar', icon: Radar, soon: 'Phase 3' }, { label: 'Investitionsrechner', icon: Calculator, soon: 'Phase 3' }]],
   ['Verwaltung', [{ to: '/vorgaenge', label: 'Vorgänge', icon: ClipboardList }, { label: 'Nachrichten', icon: Mail, soon: 'Phase 4' }, { label: 'Dokumente', icon: FolderOpen, soon: 'Phase 3' }, { label: 'Mietverträge und Briefe', icon: FileText, soon: 'Phase 3' }, { label: 'Automationen', icon: Workflow, soon: 'Phase 4' }, { label: 'Berichte', icon: BarChart3, soon: 'Phase 3' }, { label: 'Mieterportal', icon: Home, soon: 'Phase 4' }]],
-  ['Einstellungen', [{ to: '/einstellungen', label: 'Firma, Team und Import', icon: Settings }]],
+  ['Einstellungen', [{ to: '/einstellungen', label: 'Firma, Briefkopf und Team', icon: Settings }]],
 ];
 
 export function Layout({ children }: { children: ReactNode }) {

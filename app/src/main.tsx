@@ -11,6 +11,9 @@ import { Renters } from './pages/Renters';
 import { Tracker } from './pages/Tracker';
 import { Tasks } from './pages/Tasks';
 import { Settings } from './pages/Settings';
+import { Bank } from './pages/Bank';
+import { Meters } from './pages/Meters';
+import { Costs } from './pages/Costs';
 
 function Loading({ text = 'Wird geladen …' }: { text?: string }) {
   return <div className="grid min-h-full place-items-center text-sm text-mu"><div className="flex flex-col items-center gap-3"><img src="./logo.png" alt="" className="h-12 animate-pulse" />{text}</div></div>;
@@ -34,6 +37,9 @@ function Shell() {
           <Route path="/miet-tracker" element={<Tracker />} />
           <Route path="/vorgaenge" element={<Tasks />} />
           <Route path="/einstellungen" element={<Settings />} />
+          <Route path="/bank" element={<Bank />} />
+          <Route path="/zaehler" element={<Meters />} />
+          <Route path="/nebenkosten" element={<Costs />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       )}

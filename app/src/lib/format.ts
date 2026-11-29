@@ -27,8 +27,10 @@ export function months(from: string, to: string) {
 /** Deutsche Zahleneingabe ("1.234,50") in Zahl umwandeln */
 export const parseNum = (s: string | number | null | undefined): number | null => {
   if (s === null || s === undefined) return null;
-  const t = String(s).trim();
+  const t = String(s).trim().replace(/\s|€/g, '');
   if (!t) return null;
-  const v = parseFloat(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t);
+  // "1.234,50" → 1234.5 · "1.200" / "450.000" (Tausenderpunkte) → 1200 / 450000 · "9.2" → 9.2
+  const de = t.includes(',') || /^-?\d{1,3}(\.\d{3})+$/.test(t);
+  const v = parseFloat(de ? t.replace(/\./g, '').replace(',', '.') : t);
   return Number.isFinite(v) ? v : null;
 };

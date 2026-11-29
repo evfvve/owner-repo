@@ -33,7 +33,7 @@ function RenterLeaseForm({ renter, lease, newLease, onClose }: { renter?: Renter
   const [f, setF] = useState({
     name: renter?.name || '', email: renter?.email || '', telefon: renter?.telefon || '', anschrift: renter?.anschrift || '', notiz: renter?.notiz || '',
     withLease: !renter || !!lease || !!newLease, unit_id: lease?.unit_id || '', beginn: lease?.beginn || todayISO(), ende: lease?.ende || '', vertrag_datum: lease?.vertrag_datum || '',
-    kaltmiete: lease ? num(lease.kaltmiete) : '', nebenkosten: lease ? num(lease.nebenkosten) : '', kaution: lease ? num(lease.kaution) : '', vertragsart: lease?.vertragsart || 'Standard',
+    kaltmiete: lease ? num(lease.kaltmiete) : '', nebenkosten: lease ? num(lease.nebenkosten) : '', kaution: lease ? num(lease.kaution) : '', vertragsart: lease?.vertragsart || 'Standard', personen: String(lease?.personen ?? 1),
   });
   const [busy, setBusy] = useState(false);
   const set = (k: string, v: any) => setF((o) => ({ ...o, [k]: v }));
@@ -54,7 +54,7 @@ function RenterLeaseForm({ renter, lease, newLease, onClose }: { renter?: Renter
       else rid = (must(await sb.from('renters').insert({ ...rrow, org_id: org.id }).select('id').single()) as any).id;
       if (f.withLease) {
         const lrow = { unit_id: f.unit_id, renter_id: rid, beginn: f.beginn, ende: f.ende || null, vertrag_datum: f.vertrag_datum || null,
-          kaltmiete: parseNum(f.kaltmiete) || 0, nebenkosten: parseNum(f.nebenkosten) || 0, kaution: parseNum(f.kaution) || 0, vertragsart: f.vertragsart };
+          kaltmiete: parseNum(f.kaltmiete) || 0, nebenkosten: parseNum(f.nebenkosten) || 0, kaution: parseNum(f.kaution) || 0, vertragsart: f.vertragsart, personen: Math.max(0, Math.round(parseNum(f.personen) ?? 1)) };
         if (lease) must(await sb.from('leases').update(lrow).eq('id', lease.id));
         else must(await sb.from('leases').insert({ ...lrow, org_id: org.id }));
       }
@@ -85,6 +85,7 @@ function RenterLeaseForm({ renter, lease, newLease, onClose }: { renter?: Renter
           <Field label="Kaution €"><input className="inp" inputMode="decimal" value={f.kaution} onChange={(e) => set('kaution', e.target.value)} /></Field>
           <Field label="Vertragsart"><select className="inp" value={f.vertragsart} onChange={(e) => set('vertragsart', e.target.value)}><option>Standard</option><option>Staffelmiete</option><option>Indexmiete</option></select></Field>
           <Field label="Mietvertrag vom"><input className="inp" type="date" value={f.vertrag_datum} onChange={(e) => set('vertrag_datum', e.target.value)} /></Field>
+          <Field label="Personen im Haushalt (für Nebenkosten)"><input className="inp" inputMode="numeric" value={f.personen} onChange={(e) => set('personen', e.target.value)} /></Field>
           <div className="self-end text-sm text-mu">Warmmiete: <b className="num text-tx">{eur((parseNum(f.kaltmiete) || 0) + (parseNum(f.nebenkosten) || 0))}</b></div>
         </>}
         <Field label="Notiz" className="sm:col-span-2"><textarea className="inp" rows={2} value={f.notiz} onChange={(e) => set('notiz', e.target.value)} /></Field>

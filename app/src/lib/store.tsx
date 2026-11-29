@@ -1,15 +1,19 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { normalize, sb, type Lease, type Member, type Org, type Payment, type Property, type Renter, type RentChange, type Task, type Unit } from './supabase';
+import { normalize, sb, type BankImport, type BankTx, type CostItem, type Lease, type Letter, type Member, type Meter, type Org, type Payment, type Property, type Reading, type Renter, type RentChange, type Task, type Unit } from './supabase';
+import { setRentConfig } from './rent';
 
 export type Data = {
   properties: Property[]; units: Unit[]; renters: Renter[]; leases: Lease[];
   changes: RentChange[]; payments: Payment[]; tasks: Task[];
+  bankTx: BankTx[]; imports: BankImport[]; letters: Letter[]; meters: Meter[]; readings: Reading[]; costs: CostItem[];
 };
-const EMPTY: Data = { properties: [], units: [], renters: [], leases: [], changes: [], payments: [], tasks: [] };
+const EMPTY: Data = { properties: [], units: [], renters: [], leases: [], changes: [], payments: [], tasks: [], bankTx: [], imports: [], letters: [], meters: [], readings: [], costs: [] };
 const TABLES: [keyof Data, string, string][] = [
   ['properties', 'properties', 'name'], ['units', 'units', 'name'], ['renters', 'renters', 'name'], ['leases', 'leases', 'beginn'],
   ['changes', 'rent_changes', 'ab'], ['payments', 'payments', 'datum'], ['tasks', 'tasks', 'created_at'],
+  ['bankTx', 'bank_transactions', 'datum'], ['imports', 'bank_imports', 'created_at'], ['letters', 'dunning_letters', 'created_at'],
+  ['meters', 'meters', 'created_at'], ['readings', 'meter_readings', 'datum'], ['costs', 'cost_items', 'created_at'],
 ];
 
 type Ctx = {
@@ -53,14 +57,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const reloadOrgs = useCallback(async () => {
     if (!session) return;
     await sb.rpc('accept_invitations');
-    const r = await sb.from('organizations').select('id,name').order('created_at');
-    const list = (r.data || []) as Org[];
+    const r = await sb.from('organizations').select('*').order('created_at');
+    const list = normalize<Org>(r.data || []);
     setOrgs(list);
     setReady(true);
   }, [session]);
   useEffect(() => { if (session) reloadOrgs(); else { setOrgs([]); setData(EMPTY); } }, [session, reloadOrgs]);
 
   const org = useMemo(() => orgs.find((o) => o.id === orgId) || orgs[0] || null, [orgs, orgId]);
+  if (org) setRentConfig(org.faellig_tag, org.kulanz_tage);
   const setOrgId = (id: string) => { setOrgIdState(id); try { localStorage.setItem('pm-org', id); } catch { /* egal */ } };
 
   const reload = useCallback(async () => {

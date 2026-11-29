@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { sb, type Lease } from '../lib/supabase';
 import { must, useApp } from '../lib/store';
-import { addDays, curMonth, de, eur, monthName, num, parseNum, todayISO } from '../lib/format';
-import { DUE_DAY, isActive, monthStatus, openItems, type MonthStatus } from '../lib/rent';
+import { curMonth, de, eur, monthName, num, parseNum, todayISO } from '../lib/format';
+import { DUE_DAY, dueDate, isActive, monthStatus, openItems, type MonthStatus } from '../lib/rent';
 import { Empty, Field, Modal, PageHeader, Pill, Stat, Table } from '../components/ui';
 import { useUnitLabel } from './Renters';
 
@@ -56,7 +57,7 @@ export function Tracker() {
 
   const soll = rows.reduce((a, x) => a + x.soll, 0), ist = rows.reduce((a, x) => a + x.ist, 0);
   const rueck = data.leases.map((l) => ({ l, r: openItems(l, data.payments, data.changes) })).filter((x) => x.r.length).sort((a, b) => a.r[0].mo.localeCompare(b.r[0].mo));
-  const due = addDays(mo + '-' + String(DUE_DAY).padStart(2, '0'), 0);
+  const due = dueDate(mo);
 
   const markPaid = async (l: Lease, rest: number) => {
     setBusyId(l.id);
@@ -119,13 +120,13 @@ export function Tracker() {
               <td className="font-medium">{data.renters.find((x) => x.id === l.renter_id)?.name}</td>
               <td className="text-sm">{unitLabel(l.unit_id)}</td>
               <td className="text-sm text-mu">{r.map((y) => monthName(y.mo)).join(', ')}</td>
-              <td className="num text-right">{Math.max(0, Math.round((Date.parse(todayISO()) - Date.parse(r[0].mo + '-0' + DUE_DAY)) / 864e5))}</td>
+              <td className="num text-right">{Math.max(0, Math.round((Date.parse(todayISO()) - Date.parse(dueDate(r[0].mo))) / 864e5))}</td>
               <td className="num text-right font-semibold text-ac">{eur(r.reduce((a, y) => a + y.offen, 0))}</td>
             </tr>
           ))}</tbody>
         </Table>
       )}
-      <p className="mt-3 text-xs text-mu">Mahnungen und der Abgleich mit Kontoauszügen kommen in Phase 2.</p>
+      <p className="mt-3 text-sm text-mu">Kontoauszüge abgleichen und Mahnungen erstellen: <Link className="font-medium text-ac hover:underline" to="/bank">Bankumsätze und Mahnwesen</Link></p>
       {pay && <PayForm l={pay.l} mo={mo} rest={pay.rest} onClose={() => setPay(null)} />}
     </>
   );

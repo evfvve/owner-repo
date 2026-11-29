@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { sb, type Invitation } from '../lib/supabase';
 import { must, useApp } from '../lib/store';
-import { de } from '../lib/format';
+import { de, num, parseNum } from '../lib/format';
+import type { Org } from '../lib/supabase';
 import { ConfirmButton, Field, PageHeader, Pill } from '../components/ui';
 
 const ROLLE: Record<string, string> = { inhaber: 'Inhaber', admin: 'Partner (alle Rechte)', mitarbeiter: 'Mitarbeiter' };
@@ -41,6 +42,8 @@ export function Settings() {
           {admin && <button className="btn-p">Speichern</button>}
         </form>
       </section>
+
+      {org && <LetterSettings org={org} admin={admin} />}
 
       <section className="card mb-5 p-5">
         <h2 className="mb-1 font-semibold">Team</h2>
@@ -148,6 +151,43 @@ function ImportSection() {
           <div className="mt-4 flex flex-wrap items-center gap-2"><button className="btn-p" onClick={run} disabled={!!busy}>{busy ? 'Importiere …' : 'Jetzt übernehmen'}</button><button className="btn" onClick={() => setPlan(null)} disabled={!!busy}>Abbrechen</button><span className="text-mu">{busy}</span></div>
         </div>
       )}
+    </section>
+  );
+}
+
+function LetterSettings({ org, admin }: { org: Org; admin: boolean }) {
+  const { reloadOrgs, toast } = useApp();
+  const [f, setF] = useState({ absender: org.absender, briefkopf: org.briefkopf, bankverbindung: org.bankverbindung, fusszeile: org.fusszeile, ort: org.ort,
+    faellig_tag: String(org.faellig_tag), kulanz_tage: String(org.kulanz_tage), zahlungsziel_tage: String(org.zahlungsziel_tage), gebuehr_1: num(org.gebuehr_1), gebuehr_2: num(org.gebuehr_2), gebuehr_3: num(org.gebuehr_3) });
+  const set = (k: string, v: string) => setF((o) => ({ ...o, [k]: v }));
+  const int = (v: string, lo: number, hi: number, d: number) => { const x = Math.round(parseNum(v) ?? d); return Math.min(hi, Math.max(lo, x)); };
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const row = { absender: f.absender.trim(), briefkopf: f.briefkopf, bankverbindung: f.bankverbindung, fusszeile: f.fusszeile, ort: f.ort.trim(),
+      faellig_tag: int(f.faellig_tag, 1, 28, 3), kulanz_tage: int(f.kulanz_tage, 0, 30, 2), zahlungsziel_tage: int(f.zahlungsziel_tage, 1, 60, 14),
+      gebuehr_1: Math.max(0, parseNum(f.gebuehr_1) ?? 0), gebuehr_2: Math.max(0, parseNum(f.gebuehr_2) ?? 0), gebuehr_3: Math.max(0, parseNum(f.gebuehr_3) ?? 0) };
+    try { must(await sb.from('organizations').update(row).eq('id', org.id)); await reloadOrgs(); toast('Briefkopf und Mahnwesen gespeichert'); } catch (err: any) { toast(err.message, 'err'); }
+  };
+  return (
+    <section className="card mb-5 p-5">
+      <h2 className="mb-1 font-semibold">Briefkopf und Mahnwesen</h2>
+      <p className="mb-4 text-sm text-mu">Erscheint auf Mahnungen und Nebenkostenabrechnungen. Das ProMieter-Logo steht oben rechts.</p>
+      <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
+        <Field label="Absender (eine Zeile, erscheint über der Empfängeradresse)" className="sm:col-span-2"><input className="inp" value={f.absender} onChange={(e) => set('absender', e.target.value)} disabled={!admin} placeholder="Muster Immobilien GbR · Lange Straße 1 · 26655 Westerstede" /></Field>
+        <Field label="Briefkopf rechts oben (mehrzeilig)"><textarea className="inp" rows={4} value={f.briefkopf} onChange={(e) => set('briefkopf', e.target.value)} disabled={!admin} /></Field>
+        <Field label="Bankverbindung (mehrzeilig)"><textarea className="inp" rows={4} value={f.bankverbindung} onChange={(e) => set('bankverbindung', e.target.value)} disabled={!admin} placeholder={'Kontoinhaber\nIBAN DE…\nBIC …'} /></Field>
+        <Field label="Fußzeile"><input className="inp" value={f.fusszeile} onChange={(e) => set('fusszeile', e.target.value)} disabled={!admin} /></Field>
+        <Field label="Ort für das Datum im Brief"><input className="inp" value={f.ort} onChange={(e) => set('ort', e.target.value)} disabled={!admin} /></Field>
+        <Field label="Miete fällig am (Tag im Monat)"><input className="inp" inputMode="numeric" value={f.faellig_tag} onChange={(e) => set('faellig_tag', e.target.value)} disabled={!admin} /></Field>
+        <Field label="Kulanz nach Fälligkeit (Tage)"><input className="inp" inputMode="numeric" value={f.kulanz_tage} onChange={(e) => set('kulanz_tage', e.target.value)} disabled={!admin} /></Field>
+        <Field label="Zahlungsziel in Mahnschreiben (Tage)"><input className="inp" inputMode="numeric" value={f.zahlungsziel_tage} onChange={(e) => set('zahlungsziel_tage', e.target.value)} disabled={!admin} /></Field>
+        <div className="grid grid-cols-3 gap-2 sm:col-span-2">
+          <Field label="Gebühr Erinnerung €"><input className="inp" inputMode="decimal" value={f.gebuehr_1} onChange={(e) => set('gebuehr_1', e.target.value)} disabled={!admin} /></Field>
+          <Field label="Gebühr 1. Mahnung €"><input className="inp" inputMode="decimal" value={f.gebuehr_2} onChange={(e) => set('gebuehr_2', e.target.value)} disabled={!admin} /></Field>
+          <Field label="Gebühr 2. Mahnung €"><input className="inp" inputMode="decimal" value={f.gebuehr_3} onChange={(e) => set('gebuehr_3', e.target.value)} disabled={!admin} /></Field>
+        </div>
+        {admin && <div className="sm:col-span-2"><button className="btn-p">Speichern</button></div>}
+      </form>
     </section>
   );
 }
