@@ -8,7 +8,7 @@ import { ConfirmButton, Field, PageHeader, Pill } from '../components/ui';
 const ROLLE: Record<string, string> = { inhaber: 'Inhaber', admin: 'Partner (alle Rechte)', mitarbeiter: 'Mitarbeiter' };
 
 export function Settings() {
-  const { org, me, members, reload, reloadOrgs, toast, session } = useApp();
+  const { org, me, members, reload, reloadOrgs, toast, session, demo } = useApp();
   const [name, setName] = useState(org?.name || '');
   const [inv, setInv] = useState<Invitation[]>([]);
   const [email, setEmail] = useState('');
@@ -26,6 +26,7 @@ export function Settings() {
     e.preventDefault();
     const m = email.trim().toLowerCase();
     if (!m.includes('@')) return;
+    if (demo) { toast('Einladungen sind in der Demo ausgeschaltet.', 'err'); return; }
     if (members.some((x) => x.email === m)) { toast('Diese Person ist bereits im Team.', 'err'); return; }
     try { must(await sb.from('invitations').upsert({ org_id: org!.id, email: m, role })); setEmail(''); await loadInv(); toast('Einladung gespeichert'); }
     catch (err: any) { toast('Einladen fehlgeschlagen: ' + err.message, 'err'); }

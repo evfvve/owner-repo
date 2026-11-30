@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { sb } from '../lib/supabase';
+import { sb, signOut } from '../lib/supabase';
 import { useApp } from '../lib/store';
 
 export function Login() {
@@ -66,7 +66,7 @@ export function Onboarding() {
         </label>
         <div className="mt-4 flex gap-2">
           <button className="btn-p flex-1" disabled={busy}>{busy ? 'Wird angelegt …' : 'Firma anlegen'}</button>
-          <button type="button" className="btn" onClick={() => sb.auth.signOut()}>Abmelden</button>
+          <button type="button" className="btn" onClick={() => signOut()}>Abmelden</button>
         </div>
         {err && <p className="mt-3 text-sm text-ac">{err}</p>}
       </form>

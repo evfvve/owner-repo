@@ -35,7 +35,7 @@ function DocForm({ d, onClose }: { d: Doc; onClose: () => void }) {
 }
 
 export function Docs() {
-  const { org, data, reload, toast } = useApp();
+  const { org, data, reload, toast, demo } = useApp();
   const [q, setQ] = useState(''); const [kat, setKat] = useState(''); const [pf, setPf] = useState(''); const [rf, setRf] = useState(''); const [of, setOf] = useState<string | null>(null);
   const [arch, setArch] = useState(false); const [edit, setEdit] = useState<Doc | null>(null); const [busy, setBusy] = useState('');
   const [up, setUp] = useState({ kategorie: 'Sonstiges', ordner: '', property_id: '', renter_id: '' });
@@ -45,6 +45,7 @@ export function Docs() {
 
   const upload = async (files: FileList | null) => {
     if (!files?.length || !org) return;
+    if (demo) { toast('Datei-Uploads sind in der Demo ausgeschaltet.', 'err'); return; }
     let n = 0;
     for (const f of Array.from(files)) {
       if (f.size > 25 * 1048576) { toast(`${f.name} ist größer als 25 MB.`, 'err'); continue; }

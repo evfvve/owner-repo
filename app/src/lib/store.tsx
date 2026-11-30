@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { normalize, sb, type BankImport, type BankTx, type CostItem, type Lease, type Letter, type Member, type Meter, type Org, type Payment, type Property, type Reading, type Renter, type MarketData, type RadarSnapshot, type Doc, type PortalMessage, type Automation, type RentChange, type Task, type Unit } from './supabase';
+import { isDemoSession, normalize, sb, signInDemo, wantsDemo, type BankImport, type BankTx, type CostItem, type Lease, type Letter, type Member, type Meter, type Org, type Payment, type Property, type Reading, type Renter, type MarketData, type RadarSnapshot, type Doc, type PortalMessage, type Automation, type RentChange, type Task, type Unit } from './supabase';
 import { setRentConfig } from './rent';
 
 export type Data = {
@@ -20,8 +20,24 @@ const TABLES: [keyof Data, string, string][] = [
   ['messages', 'messages', 'created_at'], ['automations', 'automations', 'key'], ['kiAllowed', 'ki_allowed_orgs', 'org_id'],
 ];
 
+// Die Datenbank liefert höchstens 1000 Zeilen pro Abfrage: deshalb blockweise laden, mit eindeutiger Sortierung.
+const UNIQUE: Record<string, string> = { automations: 'key', radar_snapshots: 'datum', ki_allowed_orgs: 'org_id' };
+const PAGE = 1000;
+async function fetchAll(table: string, order: string, orgId: string) {
+  const out: any[] = [];
+  for (let from = 0; ; from += PAGE) {
+    let q = sb.from(table).select('*').eq('org_id', orgId).order(order);
+    const tie = UNIQUE[table] || 'id';
+    if (tie !== order) q = q.order(tie);
+    const r = await q.range(from, from + PAGE - 1);
+    if (r.error) throw new Error(r.error.message);
+    out.push(...(r.data || []));
+    if ((r.data || []).length < PAGE) return out;
+  }
+}
+
 type Ctx = {
-  session: Session | null; ready: boolean;
+  session: Session | null; ready: boolean; demo: boolean;
   orgs: Org[]; org: Org | null; setOrgId: (id: string) => void; me: Member | null; members: Member[];
   data: Data; loading: boolean; error: string;
   reload: () => Promise<void>; reloadOrgs: () => Promise<void>;
@@ -53,7 +69,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    sb.auth.getSession().then(({ data }) => { setSession(data.session); if (!data.session) setReady(true); });
+    sb.auth.getSession().then(async ({ data }) => {
+      if (!data.session && wantsDemo()) { const r = await signInDemo(); if (r.data.session) { setSession(r.data.session); return; } }
+      setSession(data.session); if (!data.session) setReady(true);
+    });
     const { data: sub } = sb.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => sub.subscription.unsubscribe();
   }, []);
@@ -76,9 +95,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!org) return;
     setLoading(true); setError('');
     try {
-      const res = await Promise.all(TABLES.map(([, t, o]) => sb.from(t).select('*').eq('org_id', org.id).order(o).limit(10000)));
+      const res = await Promise.all(TABLES.map(([, t, o]) => fetchAll(t, o, org.id)));
       const next: any = {};
-      res.forEach((r, i) => { if (r.error) throw new Error(r.error.message); next[TABLES[i][0]] = normalize(r.data || [], TABLES[i][1]); });
+      res.forEach((rows, i) => { next[TABLES[i][0]] = normalize(rows, TABLES[i][1]); });
       setData(next as Data);
       const m = await sb.from('memberships').select('org_id,user_id,email,role').eq('org_id', org.id);
       setMembers((m.data || []) as Member[]);
@@ -92,7 +111,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const me = useMemo(() => members.find((m) => m.user_id === session?.user.id) || null, [members, session]);
 
   return (
-    <C.Provider value={{ session, ready, orgs, org, setOrgId, me, members, data, loading, error, reload, reloadOrgs, toast, toastMsg }}>
+    <C.Provider value={{ session, ready, demo: isDemoSession(session), orgs, org, setOrgId, me, members, data, loading, error, reload, reloadOrgs, toast, toastMsg }}>
       {children}
     </C.Provider>
   );

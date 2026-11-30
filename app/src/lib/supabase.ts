@@ -8,6 +8,19 @@ export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true },
 });
 
+// Öffentlicher Demo-Zugang: sieht nur die Demo-Firma mit fiktiven Daten. Passwort und E-Mail sind in der Datenbank gegen Änderung geschützt.
+export const DEMO_EMAIL = 'demo@example.com';
+const DEMO_PASSWORD = 'Demo-GFvSnHd3II7t2WVZbBqm';
+export const wantsDemo = () => new URLSearchParams(location.search).has('demo');
+export const isDemoSession = (s: { user?: { email?: string } } | null) => s?.user?.email === DEMO_EMAIL;
+export const signInDemo = () => sb.auth.signInWithPassword({ email: DEMO_EMAIL, password: DEMO_PASSWORD });
+/** Abmelden. Im Demo-Zugang nur auf diesem Gerät, damit andere Besucher angemeldet bleiben. */
+export async function signOut() {
+  const { data } = await sb.auth.getSession();
+  if (isDemoSession(data.session)) { await sb.auth.signOut({ scope: 'local' }); location.replace(location.pathname); }
+  else await sb.auth.signOut();
+}
+
 export type Property = {
   id: string; org_id: string; name: string; typ: string; strasse: string; plz: string; ort: string; bundesland: string;
   baujahr: number | null; kaufpreis: number | null; wert: number | null; angespannt: boolean; vergleichsmiete: number | null;

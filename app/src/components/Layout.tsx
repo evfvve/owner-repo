@@ -4,7 +4,7 @@ import {
   Building2, ChevronsLeft, ChevronsRight, ClipboardList, FileText, Gauge, LogOut, Menu, Plus, Radar, Search,
   Settings, Sparkles, TrendingUp, Users, Wallet, Landmark, Receipt, Zap, Mail, FolderOpen, Workflow, BarChart3, Calculator, X,
 } from 'lucide-react';
-import { sb } from '../lib/supabase';
+import { signOut } from '../lib/supabase';
 import { useApp } from '../lib/store';
 import { useRecurringTasks } from '../pages/Automations';
 
@@ -19,7 +19,7 @@ const NAV: [string, Item[]][] = [
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { session, org, orgs, setOrgId, data, toastMsg } = useApp();
+  const { session, demo, org, orgs, setOrgId, data, toastMsg } = useApp();
   useRecurringTasks();
   const unread = data.messages.filter((m) => m.sender === 'mieter' && !m.gelesen).length;
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('pm-nav') === '1'; } catch { return false; } });
@@ -89,7 +89,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className={`flex items-center gap-2.5 px-1 ${collapsed && !mobile ? 'flex-col' : ''}`}>
           <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-rl text-sm font-bold text-ac">{(session?.user.email || '?').slice(0, 2).toUpperCase()}</div>
           {(!collapsed || mobile) && <div className="min-w-0 flex-1 leading-tight"><div className="truncate text-sm font-medium">{org?.name}</div><div className="truncate text-xs text-mu">{session?.user.email}</div></div>}
-          <button className="btn btn-s" onClick={() => sb.auth.signOut()} title="Abmelden" aria-label="Abmelden"><LogOut size={15} /></button>
+          <button className="btn btn-s" onClick={() => signOut()} title="Abmelden" aria-label="Abmelden"><LogOut size={15} /></button>
         </div>
         {!mobile && <button className="btn btn-s mt-3 w-full" onClick={toggle} aria-label={collapsed ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}>{collapsed ? <ChevronsRight size={15} /> : <><ChevronsLeft size={15} />Einklappen</>}</button>}
       </div>
@@ -106,7 +106,9 @@ export function Layout({ children }: { children: ReactNode }) {
           <img src="./logo.png" alt="" className="h-7" /><span className="font-bold text-ac">ProMieter</span>
           <button className="btn-p btn-s ml-auto" onClick={() => nav('/vorgaenge?neu=1')}><Plus size={14} />Vorgang</button>
         </header>
-        <main className="mx-auto max-w-[1180px] py-6" style={{ paddingLeft: 'max(16px, env(safe-area-inset-left, 0px))', paddingRight: 'max(16px, env(safe-area-inset-right, 0px))' }}>{children}</main>
+        <main className="mx-auto max-w-[1180px] py-6" style={{ paddingLeft: 'max(16px, env(safe-area-inset-left, 0px))', paddingRight: 'max(16px, env(safe-area-inset-right, 0px))' }}>
+          {demo && <div className="mb-4 rounded-xl border-l-4 border-ac bg-rl px-4 py-3 text-sm"><b>Demoversion:</b> Alle Objekte, Mieter und Zahlen sind frei erfunden. Du kannst alles ausprobieren und ändern. Die Daten werden jede Nacht zurückgesetzt. Datei-Uploads, Einladungen und der KI-Assistent sind in der Demo ausgeschaltet.</div>}
+          {children}</main>
       </div>
       {toastMsg && (
         <div role="status" className={`fixed bottom-5 left-1/2 z-[60] -translate-x-1/2 rounded-xl px-4 py-2.5 text-sm font-medium text-white shadow-lift ${toastMsg.kind === 'err' ? 'bg-ac' : 'bg-tx'}`}>
