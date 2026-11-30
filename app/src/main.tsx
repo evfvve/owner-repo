@@ -20,6 +20,9 @@ import { Docs } from './pages/Docs';
 import { Letters } from './pages/Letters';
 import { Reports } from './pages/Reports';
 import { Calculator } from './pages/Calculator';
+import { Messages } from './pages/Messages';
+import { Automations } from './pages/Automations';
+import { Assistant } from './pages/Assistant';
 
 function Loading({ text = 'Wird geladen …' }: { text?: string }) {
   return <div className="grid min-h-full place-items-center text-sm text-mu"><div className="flex flex-col items-center gap-3"><img src="./logo.png" alt="" className="h-12 animate-pulse" />{text}</div></div>;
@@ -52,6 +55,9 @@ function Shell() {
           <Route path="/briefe" element={<Letters />} />
           <Route path="/berichte" element={<Reports />} />
           <Route path="/investitionsrechner" element={<Calculator />} />
+          <Route path="/nachrichten" element={<Messages />} />
+          <Route path="/automationen" element={<Automations />} />
+          <Route path="/ki" element={<Assistant />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       )}

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { normalize, sb, type BankImport, type BankTx, type CostItem, type Lease, type Letter, type Member, type Meter, type Org, type Payment, type Property, type Reading, type Renter, type MarketData, type RadarSnapshot, type Doc, type RentChange, type Task, type Unit } from './supabase';
+import { normalize, sb, type BankImport, type BankTx, type CostItem, type Lease, type Letter, type Member, type Meter, type Org, type Payment, type Property, type Reading, type Renter, type MarketData, type RadarSnapshot, type Doc, type PortalMessage, type Automation, type RentChange, type Task, type Unit } from './supabase';
 import { setRentConfig } from './rent';
 
 export type Data = {
@@ -8,14 +8,16 @@ export type Data = {
   changes: RentChange[]; payments: Payment[]; tasks: Task[];
   bankTx: BankTx[]; imports: BankImport[]; letters: Letter[]; meters: Meter[]; readings: Reading[]; costs: CostItem[];
   market: MarketData[]; snapshots: RadarSnapshot[]; docs: Doc[];
+  messages: PortalMessage[]; automations: Automation[]; kiAllowed: { org_id: string; tageslimit: number }[];
 };
-const EMPTY: Data = { properties: [], units: [], renters: [], leases: [], changes: [], payments: [], tasks: [], bankTx: [], imports: [], letters: [], meters: [], readings: [], costs: [], market: [], snapshots: [], docs: [] };
+const EMPTY: Data = { properties: [], units: [], renters: [], leases: [], changes: [], payments: [], tasks: [], bankTx: [], imports: [], letters: [], meters: [], readings: [], costs: [], market: [], snapshots: [], docs: [], messages: [], automations: [], kiAllowed: [] };
 const TABLES: [keyof Data, string, string][] = [
   ['properties', 'properties', 'name'], ['units', 'units', 'name'], ['renters', 'renters', 'name'], ['leases', 'leases', 'beginn'],
   ['changes', 'rent_changes', 'ab'], ['payments', 'payments', 'datum'], ['tasks', 'tasks', 'created_at'],
   ['bankTx', 'bank_transactions', 'datum'], ['imports', 'bank_imports', 'created_at'], ['letters', 'dunning_letters', 'created_at'],
   ['meters', 'meters', 'created_at'], ['readings', 'meter_readings', 'datum'], ['costs', 'cost_items', 'created_at'],
   ['market', 'market_data', 'stand'], ['snapshots', 'radar_snapshots', 'datum'], ['docs', 'documents', 'created_at'],
+  ['messages', 'messages', 'created_at'], ['automations', 'automations', 'key'], ['kiAllowed', 'ki_allowed_orgs', 'org_id'],
 ];
 
 type Ctx = {

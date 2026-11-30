@@ -58,3 +58,6 @@ export function normalize<T>(rows: any[], table = ''): T[] {
 export type MarketData = { id: string; org_id: string; ort: string; typ: 'Mietspiegel' | 'Bestandsmieten' | 'Neuvertragsmieten' | 'Angebotsmieten' | 'Durchschnitt'; wert: number; unten: number | null; oben: number | null; stand: string; gueltig_bis: string | null; anzahl: number; quelle: string; url: string; notiz: string };
 export type RadarSnapshot = { org_id: string; datum: string; einheiten: number; ist: number; vergleich: number; luecke: number; erreichbar: number };
 export type Doc = { id: string; org_id: string; property_id: string | null; renter_id: string | null; ordner: string; kategorie: string; name: string; path: string; groesse: number; mime: string; archived: boolean; created_at: string };
+export type PortalMessage = { id: string; org_id: string; renter_id: string; sender: 'mieter' | 'vermieter'; kategorie: 'Nachricht' | 'Schaden' | 'Zählerstand'; body: string; foto_path: string | null; gelesen: boolean; vorgang: boolean; created_at: string };
+export type Automation = { org_id: string; key: AutoKey; enabled: boolean; param: number; titel: string; last_run: string | null };
+export type AutoKey = 'mahnung' | 'vertragsende' | 'zaehler' | 'nebenkosten' | 'dokumente' | 'wiederkehrend' | 'finanzen';

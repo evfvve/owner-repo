@@ -4,9 +4,11 @@ import { useApp } from '../lib/store';
 import { addDays, addMonths, curMonth, de, eur, monthName, monthShort, months, todayISO } from '../lib/format';
 import { isActive, monthStatus, openItems, paidIn, sollAt } from '../lib/rent';
 import { Empty, PageHeader, Pill, Stat } from '../components/ui';
+import { useHints } from './Automations';
 
 export function Dashboard() {
   const { data, org } = useApp();
+  const hints = useHints();
   const nav = useNavigate();
   const [pf, setPf] = useState('');
   const cur = curMonth(), today = todayISO();
@@ -67,6 +69,15 @@ export function Dashboard() {
           </select>
         }
       />
+      {hints.length > 0 && (
+        <section className="card mb-4 p-4">
+          <h2 className="mb-2 font-semibold">Hinweise und Erinnerungen</h2>
+          <ul className="divide-y divide-bd">{hints.slice(0, 8).map((h, i) => (
+            <li key={i}><button className="flex w-full items-start gap-3 py-2 text-left hover:text-ac" onClick={() => h.to && nav(h.to)}><span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${h.tone === 'ac' ? 'bg-ac' : h.tone === 'wa' ? 'bg-wa' : 'bg-ok'}`} /><span><span className="font-medium">{h.text}</span>{h.sub && <span className="block text-xs text-mu">{h.sub}</span>}</span></button></li>
+          ))}</ul>
+          {hints.length > 8 && <p className="mt-1 text-xs text-mu">und {hints.length - 8} weitere</p>}
+        </section>
+      )}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Soll-Miete im Monat" value={eur(v.soll)} hint={`${v.act.length} laufende Mietverträge`} onClick={() => nav('/miet-tracker')} />
         <Stat label="Mietzahlungen" value={eur(v.ein)} hint={`eingegangen im ${monthName(cur)}`} tone={v.ein >= v.soll - 0.005 ? 'ok' : undefined} onClick={() => nav('/miet-tracker')} />

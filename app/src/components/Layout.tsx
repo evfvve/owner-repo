@@ -2,23 +2,26 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   Building2, ChevronsLeft, ChevronsRight, ClipboardList, FileText, Gauge, LogOut, Menu, Plus, Radar, Search,
-  Settings, Sparkles, TrendingUp, Users, Wallet, Landmark, Receipt, Zap, Mail, FolderOpen, Workflow, BarChart3, Calculator, Home, X,
+  Settings, Sparkles, TrendingUp, Users, Wallet, Landmark, Receipt, Zap, Mail, FolderOpen, Workflow, BarChart3, Calculator, X,
 } from 'lucide-react';
 import { sb } from '../lib/supabase';
 import { useApp } from '../lib/store';
+import { useRecurringTasks } from '../pages/Automations';
 
 type Item = { to?: string; label: string; icon: any; soon?: string };
 const NAV: [string, Item[]][] = [
-  ['Übersicht', [{ to: '/', label: 'Dashboard', icon: Gauge }, { label: 'KI-Assistent', icon: Sparkles, soon: 'Phase 4' }]],
+  ['Übersicht', [{ to: '/', label: 'Dashboard', icon: Gauge }, { to: '/ki', label: 'ProMieter AI', icon: Sparkles }]],
   ['Immobilien', [{ to: '/objekte', label: 'Objekte', icon: Building2 }, { to: '/mieter', label: 'Mieter und Verträge', icon: Users }, { to: '/zaehler', label: 'Zähler', icon: Zap }]],
   ['MietRadar', [{ to: '/mietradar', label: 'MietRadar', icon: Radar }, { to: '/mietanpassungen', label: 'Mietanpassungen', icon: TrendingUp }]],
   ['Finanzen', [{ to: '/miet-tracker', label: 'Miet-Tracker', icon: Wallet }, { to: '/bank', label: 'Bankumsätze und Mahnwesen', icon: Landmark }, { to: '/nebenkosten', label: 'Nebenkosten', icon: Receipt }, { to: '/investitionsrechner', label: 'Investitionsrechner', icon: Calculator }]],
-  ['Verwaltung', [{ to: '/vorgaenge', label: 'Vorgänge', icon: ClipboardList }, { label: 'Nachrichten', icon: Mail, soon: 'Phase 4' }, { to: '/dokumente', label: 'Dokumente', icon: FolderOpen }, { to: '/briefe', label: 'Mietverträge und Briefe', icon: FileText }, { label: 'Automationen', icon: Workflow, soon: 'Phase 4' }, { to: '/berichte', label: 'Berichte', icon: BarChart3 }, { label: 'Mieterportal', icon: Home, soon: 'Phase 4' }]],
+  ['Verwaltung', [{ to: '/vorgaenge', label: 'Vorgänge', icon: ClipboardList }, { to: '/nachrichten', label: 'Nachrichten und Mieterportal', icon: Mail }, { to: '/dokumente', label: 'Dokumente', icon: FolderOpen }, { to: '/briefe', label: 'Mietverträge und Briefe', icon: FileText }, { to: '/automationen', label: 'Automationen', icon: Workflow }, { to: '/berichte', label: 'Berichte', icon: BarChart3 }]],
   ['Einstellungen', [{ to: '/einstellungen', label: 'Firma, Briefkopf und Team', icon: Settings }]],
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
   const { session, org, orgs, setOrgId, data, toastMsg } = useApp();
+  useRecurringTasks();
+  const unread = data.messages.filter((m) => m.sender === 'mieter' && !m.gelesen).length;
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('pm-nav') === '1'; } catch { return false; } });
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -66,7 +69,7 @@ export function Layout({ children }: { children: ReactNode }) {
           {items.map((it) => it.to ? (
             <NavLink key={it.label} to={it.to} end={it.to === '/'} onClick={() => setOpen(false)} title={it.label}
               className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition ${collapsed && !mobile ? 'justify-center' : ''} ${isActive ? 'bg-rl font-semibold text-ac shadow-[inset_3px_0_0_rgb(var(--ac))]' : 'text-mu hover:bg-rl hover:text-ac'}`}>
-              <it.icon size={18} className="shrink-0" />{(!collapsed || mobile) && <span className="truncate">{it.label}</span>}
+              <it.icon size={18} className="shrink-0" />{(!collapsed || mobile) && <span className="truncate">{it.label}</span>}{it.to === '/nachrichten' && unread > 0 && <span className={`rounded-full bg-ac px-1.5 py-0.5 text-[10px] font-bold text-white ${collapsed && !mobile ? 'absolute ml-6 -mt-5' : 'ml-auto'}`} aria-label={`${unread} ungelesen`}>{unread}</span>}
             </NavLink>
           ) : (
             <div key={it.label} title={`${it.label}: kommt in ${it.soon}`} aria-disabled="true"
