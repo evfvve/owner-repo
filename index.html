@@ -59,7 +59,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <section id="v-none" hidden>
     <div class="card">
       <h1>Kein Zugang freigeschaltet</h1>
-      <p class="m">Für <b id="none-mail"></b> ist derzeit kein Portalzugang aktiv. Der Zugang wird von deinem Vermieter für laufende Mietverhältnisse freigeschaltet. Neue Freischaltungen gelten spätestens nach einer Stunde.</p>
+      <p class="m">Für <b id="none-mail"></b> ist derzeit kein Portalzugang aktiv. Freigeschaltet ist, wer bei seinem Vermieter mit genau dieser E-Mail-Adresse und einem laufenden Mietvertrag eingetragen ist. Bitte deinen Vermieter, die Adresse zu prüfen.</p>
     </div>
   </section>
 
@@ -67,6 +67,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <div class="card">
       <h1 id="hello">Hallo</h1>
       <p class="m" id="unit"></p>
+      <div id="pick-w" hidden><label for="pick">Mietverhältnis</label><select id="pick"></select></div>
       <form id="f-msg">
         <label for="kat">Worum geht es?</label>
         <select id="kat">
@@ -83,7 +84,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <div class="row"><button class="p" id="b-send" type="submit">Senden</button><span id="send-msg" class="m" aria-live="polite"></span></div>
       </form>
     </div>
-    <p class="note">Nachrichten werden stündlich an deinen Vermieter übertragen. Bei Notfällen wie Wasserrohrbruch, Gasgeruch oder Stromausfall im ganzen Haus bitte sofort anrufen.</p>
+    <p class="note">Deine Nachricht kommt sofort bei deinem Vermieter an. Bei Notfällen wie Wasserrohrbruch, Gasgeruch oder Stromausfall im ganzen Haus bitte sofort anrufen.</p>
     <h2>Verlauf</h2>
     <div class="thread" id="thread"><p class="m">Wird geladen …</p></div>
     <div class="row"><button id="b-reload">Aktualisieren</button></div>
@@ -98,7 +99,7 @@ const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'pkce',detectSessio
 const $=id=>document.getElementById(id);
 const show=v=>{['v-login','v-none','v-app'].forEach(x=>$(x).hidden=x!==v);$('out').hidden=v==='v-login'};
 const fmt=d=>new Date(d).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
-let me=null,timer=null;
+let me=null,timer=null,email='',list=[];
 
 $('kat').addEventListener('change',()=>{const k=$('kat').value;$('foto-w').hidden=k!=='Schaden';$('txt-l').textContent=k==='Schaden'?'Was ist kaputt, und wo genau?':k==='Zählerstand'?'Zähler (Art oder Nummer) und Stand':'Deine Nachricht';});
 
@@ -118,19 +119,19 @@ $('f-msg').addEventListener('submit',async e=>{e.preventDefault();const body=$('
     if(f&&$('kat').value==='Schaden'){
       if(f.size>10485760)throw new Error('Das Foto ist größer als 10 MB.');
       const ext=(f.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5)||'jpg';
-      foto_path=me.email+'/'+crypto.randomUUID()+'.'+ext;
+      foto_path=email+'/'+crypto.randomUUID()+'.'+ext;
       const up=await sb.storage.from('fotos').upload(foto_path,f,{contentType:f.type||'image/jpeg'});
       if(up.error)throw new Error('Das Foto konnte nicht hochgeladen werden.');
     }
-    const{error}=await sb.from('messages').insert({tenant_email:me.email,sender:'mieter',kategorie:$('kat').value,body,foto_path});
-    if(error)throw new Error('Die Nachricht konnte nicht gesendet werden. Bitte später erneut versuchen.');
-    $('txt').value='';$('foto').value='';$('send-msg').className='ok';$('send-msg').textContent='Gesendet. Dein Vermieter erhält sie mit der nächsten Übertragung.';await load();
+    const{error}=await sb.from('messages').insert({org_id:me.org_id,renter_id:me.renter_id,sender:'mieter',kategorie:$('kat').value,body,foto_path});
+    if(error){if(foto_path)await sb.storage.from('fotos').remove([foto_path]);throw new Error('Die Nachricht konnte nicht gesendet werden. Bitte später erneut versuchen.');}
+    $('txt').value='';$('foto').value='';$('send-msg').className='ok';$('send-msg').textContent='Gesendet.';await load();
   }catch(err){$('send-msg').className='err';$('send-msg').textContent=err.message;}
   $('b-send').disabled=false;
 });
 
 async function load(){
-  const{data,error}=await sb.from('messages').select('id,sender,kategorie,body,foto_path,created_at').order('created_at',{ascending:true}).limit(300);
+  const{data,error}=await sb.from('messages').select('id,sender,kategorie,body,foto_path,created_at').eq('renter_id',me.renter_id).order('created_at',{ascending:true}).limit(300);
   const t=$('thread');t.textContent='';
   if(error){const p=document.createElement('p');p.className='err';p.textContent='Der Verlauf konnte nicht geladen werden.';t.append(p);return;}
   if(!data.length){const p=document.createElement('p');p.className='m';p.textContent='Noch keine Nachrichten.';t.append(p);return;}
@@ -149,12 +150,17 @@ async function load(){
 
 async function start(session){
   if(!session){show('v-login');return;}
-  const email=(session.user.email||'').toLowerCase();
-  const{data}=await sb.from('tenants').select('email,name,einheit').maybeSingle();
-  if(!data){$('none-mail').textContent=email;show('v-none');return;}
-  me=data;$('hello').textContent='Hallo'+(data.name?', '+data.name:'');$('unit').textContent=data.einheit||'';
-  show('v-app');await load();clearInterval(timer);timer=setInterval(load,120000);
+  email=(session.user.email||'').toLowerCase();
+  const{data}=await sb.rpc('portal_renters');
+  list=Array.isArray(data)?data:[];
+  if(!list.length){$('none-mail').textContent=email;show('v-none');return;}
+  const pick=$('pick');pick.textContent='';list.forEach((x,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=x.einheit+' · '+x.firma;pick.append(o);});
+  $('pick-w').hidden=list.length<2;
+  await choose(0);
+  show('v-app');clearInterval(timer);timer=setInterval(load,60000);
 }
+async function choose(i){me=list[i];$('hello').textContent='Hallo'+(me.name?', '+me.name:'');$('unit').textContent=me.einheit+' · Vermieter: '+me.firma;await load();}
+$('pick').addEventListener('change',e=>choose(+e.target.value));
 sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_IN'||ev==='INITIAL_SESSION'||ev==='SIGNED_OUT')start(session);});
 </script>
 </body>
