@@ -14,6 +14,12 @@ import { Settings } from './pages/Settings';
 import { Bank } from './pages/Bank';
 import { Meters } from './pages/Meters';
 import { Costs } from './pages/Costs';
+import { Radar } from './pages/Radar';
+import { Adjust } from './pages/Adjust';
+import { Docs } from './pages/Docs';
+import { Letters } from './pages/Letters';
+import { Reports } from './pages/Reports';
+import { Calculator } from './pages/Calculator';
 
 function Loading({ text = 'Wird geladen …' }: { text?: string }) {
   return <div className="grid min-h-full place-items-center text-sm text-mu"><div className="flex flex-col items-center gap-3"><img src="./logo.png" alt="" className="h-12 animate-pulse" />{text}</div></div>;
@@ -40,6 +46,12 @@ function Shell() {
           <Route path="/bank" element={<Bank />} />
           <Route path="/zaehler" element={<Meters />} />
           <Route path="/nebenkosten" element={<Costs />} />
+          <Route path="/mietradar" element={<Radar />} />
+          <Route path="/mietanpassungen" element={<Adjust />} />
+          <Route path="/dokumente" element={<Docs />} />
+          <Route path="/briefe" element={<Letters />} />
+          <Route path="/berichte" element={<Reports />} />
+          <Route path="/investitionsrechner" element={<Calculator />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       )}

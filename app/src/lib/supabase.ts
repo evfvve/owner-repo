@@ -29,6 +29,7 @@ export type Task = {
 export type Org = {
   id: string; name: string; absender: string; briefkopf: string; bankverbindung: string; fusszeile: string; ort: string;
   faellig_tag: number; kulanz_tage: number; zahlungsziel_tage: number; gebuehr_1: number; gebuehr_2: number; gebuehr_3: number;
+  radar_leicht: number; radar_erhoeht: number; radar_hoch: number; kappung: number;
 };
 export type BankImport = { id: string; org_id: string; dateiname: string; von: string | null; bis: string | null; neu: number; doppelt: number; created_at: string };
 export type BankTx = {
@@ -43,11 +44,17 @@ export type Member = { org_id: string; user_id: string; email: string; role: 'in
 export type Invitation = { org_id: string; email: string; role: string; created_at: string };
 
 // Zahlen kommen von PostgREST bei numeric als String: hier vereinheitlichen
-const NUM = new Set(['baujahr', 'kaufpreis', 'wert', 'vergleichsmiete', 'flaeche', 'zimmer', 'kaltmiete', 'nebenkosten', 'kaution', 'betrag', 'mahnstufe', 'stand', 'gebuehr', 'gebuehr_1', 'gebuehr_2', 'gebuehr_3', 'personen', 'jahr', 'neu', 'doppelt']);
-export function normalize<T>(rows: any[]): T[] {
+const NUM = new Set(['baujahr', 'kaufpreis', 'wert', 'vergleichsmiete', 'flaeche', 'zimmer', 'kaltmiete', 'nebenkosten', 'kaution', 'betrag', 'mahnstufe', 'stand', 'gebuehr', 'gebuehr_1', 'gebuehr_2', 'gebuehr_3', 'personen', 'jahr', 'neu', 'doppelt', 'radar_leicht', 'radar_erhoeht', 'radar_hoch', 'kappung', 'unten', 'oben', 'anzahl', 'ist', 'vergleich', 'luecke', 'erreichbar', 'einheiten', 'groesse']);
+// Gleichnamige Felder, die in einzelnen Tabellen keine Zahl sind (z. B. "stand" = Datum bei Marktdaten)
+const NOT_NUM: Record<string, string[]> = { market_data: ['stand'] };
+export function normalize<T>(rows: any[], table = ''): T[] {
+  const skip = new Set(NOT_NUM[table] || []);
   return rows.map((r) => {
     const o: any = { ...r };
-    for (const k of Object.keys(o)) if (NUM.has(k) && o[k] !== null && o[k] !== undefined) o[k] = Number(o[k]);
+    for (const k of Object.keys(o)) if (NUM.has(k) && !skip.has(k) && o[k] !== null && o[k] !== undefined) o[k] = Number(o[k]);
     return o as T;
   });
 }
+export type MarketData = { id: string; org_id: string; ort: string; typ: 'Mietspiegel' | 'Bestandsmieten' | 'Neuvertragsmieten' | 'Angebotsmieten' | 'Durchschnitt'; wert: number; unten: number | null; oben: number | null; stand: string; gueltig_bis: string | null; anzahl: number; quelle: string; url: string; notiz: string };
+export type RadarSnapshot = { org_id: string; datum: string; einheiten: number; ist: number; vergleich: number; luecke: number; erreichbar: number };
+export type Doc = { id: string; org_id: string; property_id: string | null; renter_id: string | null; ordner: string; kategorie: string; name: string; path: string; groesse: number; mime: string; archived: boolean; created_at: string };

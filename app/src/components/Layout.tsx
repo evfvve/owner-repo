@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   Building2, ChevronsLeft, ChevronsRight, ClipboardList, FileText, Gauge, LogOut, Menu, Plus, Radar, Search,
-  Settings, Sparkles, Users, Wallet, Landmark, Receipt, Zap, Mail, FolderOpen, Workflow, BarChart3, Calculator, Home, X,
+  Settings, Sparkles, TrendingUp, Users, Wallet, Landmark, Receipt, Zap, Mail, FolderOpen, Workflow, BarChart3, Calculator, Home, X,
 } from 'lucide-react';
 import { sb } from '../lib/supabase';
 import { useApp } from '../lib/store';
@@ -11,8 +11,9 @@ type Item = { to?: string; label: string; icon: any; soon?: string };
 const NAV: [string, Item[]][] = [
   ['Übersicht', [{ to: '/', label: 'Dashboard', icon: Gauge }, { label: 'KI-Assistent', icon: Sparkles, soon: 'Phase 4' }]],
   ['Immobilien', [{ to: '/objekte', label: 'Objekte', icon: Building2 }, { to: '/mieter', label: 'Mieter und Verträge', icon: Users }, { to: '/zaehler', label: 'Zähler', icon: Zap }]],
-  ['Finanzen', [{ to: '/miet-tracker', label: 'Miet-Tracker', icon: Wallet }, { to: '/bank', label: 'Bankumsätze und Mahnwesen', icon: Landmark }, { to: '/nebenkosten', label: 'Nebenkosten', icon: Receipt }, { label: 'MietRadar', icon: Radar, soon: 'Phase 3' }, { label: 'Investitionsrechner', icon: Calculator, soon: 'Phase 3' }]],
-  ['Verwaltung', [{ to: '/vorgaenge', label: 'Vorgänge', icon: ClipboardList }, { label: 'Nachrichten', icon: Mail, soon: 'Phase 4' }, { label: 'Dokumente', icon: FolderOpen, soon: 'Phase 3' }, { label: 'Mietverträge und Briefe', icon: FileText, soon: 'Phase 3' }, { label: 'Automationen', icon: Workflow, soon: 'Phase 4' }, { label: 'Berichte', icon: BarChart3, soon: 'Phase 3' }, { label: 'Mieterportal', icon: Home, soon: 'Phase 4' }]],
+  ['MietRadar', [{ to: '/mietradar', label: 'MietRadar', icon: Radar }, { to: '/mietanpassungen', label: 'Mietanpassungen', icon: TrendingUp }]],
+  ['Finanzen', [{ to: '/miet-tracker', label: 'Miet-Tracker', icon: Wallet }, { to: '/bank', label: 'Bankumsätze und Mahnwesen', icon: Landmark }, { to: '/nebenkosten', label: 'Nebenkosten', icon: Receipt }, { to: '/investitionsrechner', label: 'Investitionsrechner', icon: Calculator }]],
+  ['Verwaltung', [{ to: '/vorgaenge', label: 'Vorgänge', icon: ClipboardList }, { label: 'Nachrichten', icon: Mail, soon: 'Phase 4' }, { to: '/dokumente', label: 'Dokumente', icon: FolderOpen }, { to: '/briefe', label: 'Mietverträge und Briefe', icon: FileText }, { label: 'Automationen', icon: Workflow, soon: 'Phase 4' }, { to: '/berichte', label: 'Berichte', icon: BarChart3 }, { label: 'Mieterportal', icon: Home, soon: 'Phase 4' }]],
   ['Einstellungen', [{ to: '/einstellungen', label: 'Firma, Briefkopf und Team', icon: Settings }]],
 ];
 

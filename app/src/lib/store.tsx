@@ -1,19 +1,21 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { normalize, sb, type BankImport, type BankTx, type CostItem, type Lease, type Letter, type Member, type Meter, type Org, type Payment, type Property, type Reading, type Renter, type RentChange, type Task, type Unit } from './supabase';
+import { normalize, sb, type BankImport, type BankTx, type CostItem, type Lease, type Letter, type Member, type Meter, type Org, type Payment, type Property, type Reading, type Renter, type MarketData, type RadarSnapshot, type Doc, type RentChange, type Task, type Unit } from './supabase';
 import { setRentConfig } from './rent';
 
 export type Data = {
   properties: Property[]; units: Unit[]; renters: Renter[]; leases: Lease[];
   changes: RentChange[]; payments: Payment[]; tasks: Task[];
   bankTx: BankTx[]; imports: BankImport[]; letters: Letter[]; meters: Meter[]; readings: Reading[]; costs: CostItem[];
+  market: MarketData[]; snapshots: RadarSnapshot[]; docs: Doc[];
 };
-const EMPTY: Data = { properties: [], units: [], renters: [], leases: [], changes: [], payments: [], tasks: [], bankTx: [], imports: [], letters: [], meters: [], readings: [], costs: [] };
+const EMPTY: Data = { properties: [], units: [], renters: [], leases: [], changes: [], payments: [], tasks: [], bankTx: [], imports: [], letters: [], meters: [], readings: [], costs: [], market: [], snapshots: [], docs: [] };
 const TABLES: [keyof Data, string, string][] = [
   ['properties', 'properties', 'name'], ['units', 'units', 'name'], ['renters', 'renters', 'name'], ['leases', 'leases', 'beginn'],
   ['changes', 'rent_changes', 'ab'], ['payments', 'payments', 'datum'], ['tasks', 'tasks', 'created_at'],
   ['bankTx', 'bank_transactions', 'datum'], ['imports', 'bank_imports', 'created_at'], ['letters', 'dunning_letters', 'created_at'],
   ['meters', 'meters', 'created_at'], ['readings', 'meter_readings', 'datum'], ['costs', 'cost_items', 'created_at'],
+  ['market', 'market_data', 'stand'], ['snapshots', 'radar_snapshots', 'datum'], ['docs', 'documents', 'created_at'],
 ];
 
 type Ctx = {
@@ -74,7 +76,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     try {
       const res = await Promise.all(TABLES.map(([, t, o]) => sb.from(t).select('*').eq('org_id', org.id).order(o).limit(10000)));
       const next: any = {};
-      res.forEach((r, i) => { if (r.error) throw new Error(r.error.message); next[TABLES[i][0]] = normalize(r.data || []); });
+      res.forEach((r, i) => { if (r.error) throw new Error(r.error.message); next[TABLES[i][0]] = normalize(r.data || [], TABLES[i][1]); });
       setData(next as Data);
       const m = await sb.from('memberships').select('org_id,user_id,email,role').eq('org_id', org.id);
       setMembers((m.data || []) as Member[]);
