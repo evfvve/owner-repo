@@ -4,7 +4,7 @@
 import Anthropic from "npm:@anthropic-ai/sdk@1.8.0";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
-const ALLOWED_ORIGINS = ["https://evfvve.github.io", "http://localhost:5173", "http://localhost:4173"];
+const ALLOWED_ORIGINS = ["https://promieter-app.github.io", "https://evfvve.github.io", "http://localhost:5173", "http://localhost:4173"];
 const MAX_TURNS = 30, MAX_MSG = 12000, MAX_CONTEXT = 200_000, MAX_FILE = 10 * 1024 * 1024;
 
 const SYSTEM = `Du bist „ProMieter AI“, der Assistent in der Immobilienverwaltungs-Software ProMieter.
